@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sensor Data - AgriSense</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <header class="navbar">
+
+        <div class="nav-brand">
+            <a href="/">🌱 AgriSense</a>
+        </div>
+
+        <nav class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/analytics">Analytics</a>
+            <a href="/sensor-data" class="active">Sensor Data</a>
+            <a href="/camera">Live Camera</a>
+        </nav>
+
+    </header>
+
+
+    <!-- Main Content -->
+    <main class="page-container">
+
+        <section class="page-header">
+
+            <div>
+                <h1>Sensor Data</h1>
+
+                <p>
+                    Historical sensor readings stored in Firebase.
+                </p>
+            </div>
+
+            <div class="data-status">
+                <span class="status-dot"></span>
+                Live Data
+            </div>
+
+        </section>
+
+
+        <!-- Data Table -->
+        <section class="data-card">
+
+            <div class="card-header">
+
+                <div>
+                    <h2>Sensor Readings</h2>
+                    <p>Latest readings from your irrigation system</p>
+                </div>
+
+                <button
+                    class="refresh-button"
+                    onclick="loadSensorData()">
+                    ↻ Refresh
+                </button>
+
+            </div>
+
+
+            <div class="table-wrapper">
+
+                <table id="sensorTable">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Time</th>
+                            <th>Soil Moisture</th>
+                            <th>Temperature</th>
+                            <th>Humidity</th>
+                            <th>Rain</th>
+                            <th>Light</th>
+                            <th>Pump</th>
+                            <th>Mode</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="sensorTableBody">
+
+                        <tr>
+                            <td colspan="10" class="loading">
+                                Loading sensor data...
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <script src="{{ url_for(
+        'static',
+        filename='sensor_data.js'
+    ) }}"></script>
+
+</body>
+
+</html>

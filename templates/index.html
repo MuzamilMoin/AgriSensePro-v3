@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AgriSense | Smart Irrigation</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+
+<body>
+
+    <div class="app-container">
+
+        <!-- =====================================================
+         SIDEBAR
+    ====================================================== -->
+
+        <aside class="sidebar">
+
+            <div class="brand">
+                <div class="brand-icon">🌱</div>
+
+                <div>
+                    <h1>AgriSense</h1>
+                    <span>Smart Irrigation</span>
+                </div>
+            </div>
+
+
+            <nav class="navigation">
+
+                <a href="#" class="nav-item active">
+                    <span>▣</span>
+                    Dashboard
+                </a>
+
+                <a href="#control" class="nav-item">
+                    <span>💧</span>
+                    Irrigation Control
+                </a>
+
+                <a href="/analytics" class="nav-item">
+                    <span>◒</span>
+                    Analytics
+                </a>
+
+                <a href="/sensor-data" class="nav-item">
+                    <span>🗐</span>
+                    Sensor Data
+                </a>
+
+                <a href="/camera" class="nav-item">
+                    <span>▣</span>
+                    Live Camera
+                </a>
+
+            </nav>
+
+
+            <div class="sidebar-device">
+
+                <div class="device-status-dot"></div>
+
+                <div>
+                    <strong>Device Online</strong>
+                    <span>Simulation Mode</span>
+                </div>
+
+            </div>
+
+        </aside>
+
+        <!-- =====================================================
+         MAIN CONTENT
+    ====================================================== -->
+
+        <main class="main-content">
+
+
+            <!-- HEADER -->
+
+            <header class="topbar">
+
+                <div>
+
+                    <div class="page-title-row">
+
+                        <h2>Farm Dashboard</h2>
+
+                        <span class="live-badge">
+                            <span></span>
+                            LIVE
+                        </span>
+
+                    </div>
+
+                    <p>
+                        Monitor your crops and irrigation system in real time.
+                    </p>
+
+                </div>
+
+
+                <div class="header-info">
+
+                    <div class="connection-status">
+                        <span class="online-dot"></span>
+                        System Online
+                    </div>
+
+                    <div class="last-update">
+                        Updated <strong id="lastUpdated">--:--:--</strong>
+                    </div>
+
+                </div>
+
+            </header>
+
+
+            <!-- =================================================
+             SENSOR CARDS
+        ================================================== -->
+
+            <section class="sensor-grid">
+
+
+                <!-- SOIL MOISTURE -->
+                <div class="sensor-card soil-card">
+
+                    <div class="card-top">
+                        <div class="sensor-icon soil-icon">
+                            🌱
+                        </div>
+
+                        <span class="card-label">
+                            SOIL MOISTURE
+                        </span>
+                    </div>
+
+                    <!-- Average moisture -->
+                    <div class="sensor-value">
+                        <span id="averageSoilMoisture">--</span>
+                        <small>%</small>
+                    </div>
+
+                    <div class="progress-container">
+                        <div class="progress-bar" id="soilProgress"></div>
+                    </div>
+
+                    <!-- Individual sensor readings -->
+                    <div class="card-footer">
+                        <span>Sensor 1</span>
+                        <strong id="soilMoisture1">--%</strong>
+                    </div>
+
+                    <div class="card-footer">
+                        <span>Sensor 2</span>
+                        <strong id="soilMoisture2">--%</strong>
+                    </div>
+
+                    <div class="card-footer">
+                        <span>Sensor 3</span>
+                        <strong id="soilMoisture3">--%</strong>
+                    </div>
+
+                    <div class="card-footer">
+                        <span>Sensor 4</span>
+                        <strong id="soilMoisture4">--%</strong>
+                    </div>
+
+                    <div class="card-footer">
+                        <span>Soil condition</span>
+                        <strong id="soilStatus">--</strong>
+                    </div>
+
+                </div>
+
+
+                <!-- TEMPERATURE -->
+
+                <div class="sensor-card">
+
+                    <div class="card-top">
+
+                        <div class="sensor-icon temperature-icon">
+                            🌡️
+                        </div>
+
+                        <span class="card-label">
+                            TEMPERATURE
+                        </span>
+
+                    </div>
+
+                    <div class="sensor-value">
+
+                        <span id="temperature">--</span>
+                        <small>°C</small>
+
+                    </div>
+
+                    <div class="mini-scale">
+
+                        <span>15°C</span>
+                        <span>45°C</span>
+
+                    </div>
+
+                    <div class="card-footer">
+
+                        <span>Ambient temperature</span>
+
+                        <strong id="temperatureStatus">
+                            Normal
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- HUMIDITY -->
+
+                <div class="sensor-card">
+
+                    <div class="card-top">
+
+                        <div class="sensor-icon humidity-icon">
+                            💧
+                        </div>
+
+                        <span class="card-label">
+                            HUMIDITY
+                        </span>
+
+                    </div>
+
+                    <div class="sensor-value">
+
+                        <span id="humidity">--</span>
+                        <small>%</small>
+
+                    </div>
+
+                    <div class="progress-container">
+
+                        <div class="progress-bar humidity-progress" id="humidityProgress"></div>
+
+                    </div>
+
+                    <div class="card-footer">
+
+                        <span>Air humidity</span>
+
+                        <strong>Good</strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- LIGHT -->
+
+                <div class="sensor-card">
+
+                    <div class="card-top">
+
+                        <div class="sensor-icon light-icon">
+                            ☀️
+                        </div>
+
+                        <span class="card-label">
+                            LIGHT LEVEL
+                        </span>
+
+                    </div>
+
+                    <div class="sensor-value">
+
+                        <span id="light">--</span>
+                        <small>%</small>
+
+                    </div>
+
+                    <div class="progress-container">
+
+                        <div class="progress-bar light-progress" id="lightProgress"></div>
+
+                    </div>
+
+                    <div class="card-footer">
+
+                        <span>Current light</span>
+
+                        <strong id="lightStatus">
+                            --
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- RAIN -->
+
+                <div class="sensor-card rain-card">
+
+                    <div class="card-top">
+
+                        <div class="sensor-icon rain-icon">
+                            🌧️
+                        </div>
+
+                        <span class="card-label">
+                            RAIN SENSOR
+                        </span>
+
+                    </div>
+
+                    <div class="rain-state" id="rainState">
+                        --
+                    </div>
+
+                    <div class="rain-description" id="rainDescription">
+                        Checking sensor...
+                    </div>
+
+                    <div class="card-footer">
+
+                        <span>Irrigation status</span>
+
+                        <strong id="rainIrrigation">
+                            --
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- PUMP -->
+
+                <div class="sensor-card pump-card">
+
+                    <div class="card-top">
+
+                        <div class="sensor-icon pump-icon">
+                            🚰
+                        </div>
+
+                        <span class="card-label">
+                            WATER PUMP
+                        </span>
+
+                    </div>
+
+                    <div class="pump-state" id="pumpState">
+                        OFF
+                    </div>
+
+                    <div class="pump-indicator" id="pumpIndicator">
+                        <span></span>
+                        Pump is currently off
+                    </div>
+
+                    <div class="card-footer">
+
+                        <span>Control mode</span>
+
+                        <strong id="modeLabel">
+                            AUTOMATIC
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+             CONTROL SECTION
+        ================================================== -->
+
+            <section class="control-grid" id="control">
+
+
+                <!-- IRRIGATION CONTROL -->
+
+                <div class="panel control-panel">
+
+                    <div class="panel-header">
+
+                        <div>
+
+                            <h3>Irrigation Control</h3>
+
+                            <p>
+                                Manage your water pump
+                            </p>
+
+                        </div>
+
+                        <div class="mode-badge" id="modeBadge">
+                            AUTOMATIC
+                        </div>
+
+                    </div>
+
+
+                    <div class="mode-selector">
+
+                        <button class="mode-button active" id="automaticButton" onclick="setMode('automatic')">
+                            <span>🤖</span>
+
+                            <div>
+                                <strong>Automatic</strong>
+                                <small>
+                                    System controls pump
+                                </small>
+                            </div>
+
+                        </button>
+
+
+                        <button class="mode-button" id="manualButton" onclick="setMode('manual')">
+                            <span>🖐️</span>
+
+                            <div>
+                                <strong>Manual</strong>
+                                <small>
+                                    You control the pump
+                                </small>
+                            </div>
+
+                        </button>
+
+                    </div>
+
+
+                    <div class="pump-controls">
+
+                        <button class="pump-button pump-on" id="pumpOnButton" onclick="controlPump('on')">
+                            <span>▶</span>
+                            Turn Pump ON
+                        </button>
+
+
+                        <button class="pump-button pump-off" id="pumpOffButton" onclick="controlPump('off')">
+                            <span>■</span>
+                            Turn Pump OFF
+                        </button>
+
+                    </div>
+
+
+                    <div class="control-message" id="controlMessage"></div>
+
+                </div>
+
+
+                <!-- SYSTEM STATUS -->
+
+                <div class="panel status-panel">
+
+                    <div class="panel-header">
+
+                        <div>
+
+                            <h3>System Status</h3>
+
+                            <p>
+                                Current irrigation conditions
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="status-list">
+
+                        <div class="status-row">
+
+                            <span class="status-name">
+                                Soil Condition
+                            </span>
+
+                            <span class="status-value" id="statusSoil">
+                                --
+                            </span>
+
+                        </div>
+
+
+                        <div class="status-row">
+
+                            <span class="status-name">
+                                Rain Detected
+                            </span>
+
+                            <span class="status-value" id="statusRain">
+                                --
+                            </span>
+
+                        </div>
+
+
+                        <div class="status-row">
+
+                            <span class="status-name">
+                                Irrigation
+                            </span>
+
+                            <span class="status-value" id="statusIrrigation">
+                                --
+                            </span>
+
+                        </div>
+
+
+                        <div class="status-row">
+
+                            <span class="status-name">
+                                Device
+                            </span>
+
+                            <span class="status-value success">
+                                ● ONLINE
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+             CHARTS
+        ================================================== -->
+
+            <section class="charts-section" id="analytics">
+
+                <div class="panel chart-panel">
+
+                    <div class="panel-header">
+
+                        <div>
+
+                            <h3>Environmental Trends</h3>
+
+                            <p>
+                                Real-time sensor readings
+                            </p>
+
+                        </div>
+
+                        <span class="chart-live">
+                            ● Live
+                        </span>
+
+                    </div>
+
+
+                    <div class="chart-container">
+
+                        <canvas id="environmentChart"></canvas>
+
+                    </div>
+
+                </div>
+
+
+                <div class="panel chart-panel soil-chart-panel">
+
+                    <div class="panel-header">
+
+                        <div>
+
+                            <h3>Soil Moisture</h3>
+
+                            <p>
+                                Moisture level over time
+                            </p>
+
+                        </div>
+
+                        <div class="soil-legend">
+                            <span></span>
+                            Soil Moisture
+                        </div>
+
+                    </div>
+
+
+                    <div class="chart-container">
+
+                        <canvas id="soilChart"></canvas>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- FOOTER -->
+
+            <footer>
+
+                <span>
+                    AgriSense Smart Irrigation System
+                </span>
+
+                <span>
+                    FYP • Simulation Mode
+                </span>
+
+            </footer>
+
+        </main>
+
+    </div>
+
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+
+</html>

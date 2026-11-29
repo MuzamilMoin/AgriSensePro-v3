@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Live Camera | AgriSensePro</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <main class="camera-container">
+
+        <header class="camera-header">
+            <div>
+                <h1>Live Camera Monitoring</h1>
+                <p>Monitor your agricultural field in real time.</p>
+            </div>
+
+            <span class="camera-badge">
+                <span class="status-dot"></span>
+                Camera Monitoring
+            </span>
+        </header>
+
+        <p class="camera-nav">
+            <a href="/">Dashboard</a>
+            <a href="/analytics">Analytics</a>
+            <a href="/sensor-data">Sensor Data</a>
+        </p>
+
+        <section class="camera-card">
+            <div class="section-heading">
+                <h2>Field Camera</h2>
+                <span id="cameraStatus">Waiting for camera</span>
+            </div>
+
+            <div class="video-container">
+                {% if camera_stream_url %}
+                <img id="liveFeed" {% if not viewer_token %}src="{{ camera_stream_url }}"{% endif %} alt="Live field camera feed">
+                <div id="cameraLoader" class="camera-loader" role="status">
+                    <span class="camera-spinner"></span>
+                    <p id="loaderText">Connecting to camera...</p>
+                </div>
+                {% else %}
+                <div class="camera-placeholder">
+                    <h3>Camera Not Configured</h3>
+                    <p>
+                        Configure the camera stream URL
+                        to start live monitoring.
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="camera-actions">
+                <button id="refreshBtn" type="button">
+                    Refresh Feed
+                </button>
+
+                <button id="captureBtn" type="button" {% if not camera_capture_url %}disabled{% endif %}>
+                    Capture Image
+                </button>
+            </div>
+
+            <p id="message" class="message">
+                Waiting to connect to the camera.
+            </p>
+
+            <div id="captureResult" class="capture-result" hidden>
+                <h3>Captured Image</h3>
+                <img id="capturedImage" alt="Captured field image">
+                <a id="downloadImage" download="agrisense-capture.jpg">
+                    Download Image
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+
+    <div id="cameraConfig" data-stream="{{ camera_stream_url }}" data-capture="{{ camera_capture_url }}"
+        data-relay="wss://agrisense-relay.agrisense-fyp-827.workers.dev/viewer" data-token="{{ viewer_token }}" hidden>
+    </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='camera.js') }}" defer></script>
+
+</body>
+
+</html>
