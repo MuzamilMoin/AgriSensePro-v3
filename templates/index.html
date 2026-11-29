@@ -61,6 +61,11 @@
                     Live Camera
                 </a>
 
+                <a href="/admin" class="nav-item">
+                    <span>🔒</span>
+                    Admin
+                </a>
+
             </nav>
 
 
@@ -415,53 +420,11 @@
                     </div>
 
 
-                    <div class="mode-selector">
+                    <p class="admin-note">
+                        Pump and mode controls are available to the admin only.
+                    </p>
 
-                        <button class="mode-button active" id="automaticButton" onclick="setMode('automatic')">
-                            <span>🤖</span>
-
-                            <div>
-                                <strong>Automatic</strong>
-                                <small>
-                                    System controls pump
-                                </small>
-                            </div>
-
-                        </button>
-
-
-                        <button class="mode-button" id="manualButton" onclick="setMode('manual')">
-                            <span>🖐️</span>
-
-                            <div>
-                                <strong>Manual</strong>
-                                <small>
-                                    You control the pump
-                                </small>
-                            </div>
-
-                        </button>
-
-                    </div>
-
-
-                    <div class="pump-controls">
-
-                        <button class="pump-button pump-on" id="pumpOnButton" onclick="controlPump('on')">
-                            <span>▶</span>
-                            Turn Pump ON
-                        </button>
-
-
-                        <button class="pump-button pump-off" id="pumpOffButton" onclick="controlPump('off')">
-                            <span>■</span>
-                            Turn Pump OFF
-                        </button>
-
-                    </div>
-
-
-                    <div class="control-message" id="controlMessage"></div>
+                    <a class="admin-link" href="/admin">Open Admin Panel</a>
 
                 </div>
 

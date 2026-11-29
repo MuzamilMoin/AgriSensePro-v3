@@ -556,6 +556,12 @@ function updateModeButtons(mode) {
         );
 
 
+    // The dashboard is view only; the buttons are on the admin screen.
+    if (!automaticButton || !manualButton) {
+        return;
+    }
+
+
     automaticButton.classList.remove(
         "active"
     );

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf }}">
+
+    <title>Admin Panel | AgriSense</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="app-container">
+
+        <aside class="sidebar">
+
+            <div class="brand">
+                <div class="brand-icon">🌱</div>
+                <div>
+                    <h1>AgriSense</h1>
+                    <span>Smart Irrigation</span>
+                </div>
+            </div>
+
+            <nav class="navigation">
+                <a href="/admin" class="nav-item active"><span>🔒</span>Admin</a>
+                <a href="/" class="nav-item"><span>▣</span>Dashboard</a>
+                <a href="/analytics" class="nav-item"><span>◒</span>Analytics</a>
+                <a href="/sensor-data" class="nav-item"><span>🗐</span>Sensor Data</a>
+                <a href="/camera" class="nav-item"><span>▣</span>Live Camera</a>
+            </nav>
+
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <div class="page-title-row">
+                        <h2>Admin Panel</h2>
+                    </div>
+                    <p>Every control for your irrigation system.</p>
+                </div>
+
+                <form method="post" action="{{ url_for('logout') }}">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                    <button class="logout-button" type="submit">Log out</button>
+                </form>
+            </header>
+
+            <section class="admin-grid">
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3>Irrigation Control</h3>
+                            <p>Mode and water pump</p>
+                        </div>
+                        <div class="mode-badge" id="modeBadge">--</div>
+                    </div>
+
+                    <div class="mode-selector">
+                        <button class="mode-button" id="automaticButton" type="button">
+                            <span>🤖</span>
+                            <div>
+                                <strong>Automatic</strong>
+                                <small>System controls pump</small>
+                            </div>
+                        </button>
+
+                        <button class="mode-button" id="manualButton" type="button">
+                            <span>🖐️</span>
+                            <div>
+                                <strong>Manual</strong>
+                                <small>You control the pump</small>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="pump-controls">
+                        <button class="pump-button pump-on" id="pumpOnButton" type="button">
+                            <span>▶</span> Turn Pump ON
+                        </button>
+                        <button class="pump-button pump-off" id="pumpOffButton" type="button">
+                            <span>■</span> Turn Pump OFF
+                        </button>
+                    </div>
+
+                    <div class="control-message" id="controlMessage" role="status"></div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3>Current Status</h3>
+                            <p>Live values held by the server</p>
+                        </div>
+                    </div>
+
+                    <div class="status-list">
+                        <div class="status-row">
+                            <span class="status-name">Water pump</span>
+                            <span class="status-value" id="statusPump">--</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-name">Soil moisture (average)</span>
+                            <span class="status-value" id="statusSoil">--</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-name">Temperature / Humidity</span>
+                            <span class="status-value" id="statusClimate">--</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-name">Rain</span>
+                            <span class="status-value" id="statusRain">--</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-name">Last sensor reading</span>
+                            <span class="status-value" id="statusUpdated">--</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-name">Firebase set up at startup</span>
+                            <span class="status-value">{{ "YES" if firebase_loaded else "NO" }}</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-name">Google Sheets at startup</span>
+                            <span class="status-value">{{ "CONNECTED" if sheets_loaded else "NOT CONNECTED" }}</span>
+                        </div>
+                    </div>
+
+                    <p class="admin-note">
+                        <a href="/firebase-test" target="_blank" rel="noopener">Test Firebase now</a>
+                    </p>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3>Pump Settings</h3>
+                            <p>Used in automatic mode. Rain always stops the pump.</p>
+                        </div>
+                    </div>
+
+                    <form id="settingsForm">
+                        <label class="form-field">
+                            Turn pump ON when soil moisture is below (%)
+                            <input id="pumpOnBelow" type="number" min="0" max="100" step="1" required
+                                value="{{ settings.pump_on_below | round | int }}">
+                        </label>
+
+                        <label class="form-field">
+                            Turn pump OFF when soil moisture reaches (%)
+                            <input id="pumpOffAt" type="number" min="0" max="100" step="1" required
+                                value="{{ settings.pump_off_at | round | int }}">
+                        </label>
+
+                        <button class="primary-button" type="submit">Save settings</button>
+                    </form>
+
+                    <div class="control-message" id="settingsMessage" role="status"></div>
+                </div>
+
+            </section>
+
+            <section class="camera-card">
+                <div class="section-heading">
+                    <h2>Field Camera</h2>
+                    <span id="cameraStatus">Waiting for camera</span>
+                </div>
+
+                <div class="video-container">
+                    <img id="liveFeed" {% if not viewer_token %}src="{{ camera_stream_url }}"{% endif %} alt="Live field camera feed">
+                    <div id="cameraLoader" class="camera-loader" role="status">
+                        <span class="camera-spinner"></span>
+                        <p id="loaderText">Connecting to camera...</p>
+                    </div>
+                </div>
+
+                <div class="camera-actions">
+                    <button id="refreshBtn" type="button">Refresh Feed</button>
+                    <button id="captureBtn" type="button">Capture Image</button>
+                </div>
+
+                <p id="message" class="message">Waiting to connect to the camera.</p>
+
+                <div id="captureResult" class="capture-result" hidden>
+                    <h3>Captured Image</h3>
+                    <img id="capturedImage" alt="Captured field image">
+                    <a id="downloadImage" download="agrisense-capture.jpg">Download Image</a>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <div id="cameraConfig" data-stream="{{ camera_stream_url }}" data-capture="{{ camera_capture_url }}"
+        data-relay="wss://agrisense-relay.agrisense-fyp-827.workers.dev/viewer" data-token="{{ viewer_token }}" hidden>
+    </div>
+
+    <script src="{{ url_for('static', filename='camera.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
+</body>
+
+</html>

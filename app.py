@@ -10,11 +10,13 @@ from datetime import datetime
 
 import firebase_admin
 from firebase_admin import credentials, firestore
-from flask import Flask, Response, jsonify, render_template, request, stream_with_context, url_for
+from flask import Flask, Response, jsonify, redirect, render_template, request, session, stream_with_context, url_for
 
 import gspread
 from google.oauth2.service_account import Credentials
 
+import auth
+import irrigation_settings
 from camera_feed import CameraFeed
 
 # ============================================================
@@ -103,6 +105,16 @@ def save_sensor_data_to_google_sheets():
 # ============================================================
 
 app = Flask(__name__)
+app.secret_key = auth.secret_key()
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    # Render serves HTTPS; keep the cookie off plain HTTP there.
+    SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER"))
+)
+
+# Pump levels used in automatic mode; editable on the admin screen.
+settings = irrigation_settings.load(db)
 
 def valid_control_token():
     expected_token = os.environ.get("PUMP_CONTROL_TOKEN")
@@ -402,7 +414,7 @@ def simulate_sensors():
             # and there is no rain.
 
             if (
-                sensor_data["soil_moisture"] < 40
+                sensor_data["soil_moisture"] < settings["pump_on_below"]
                 and not sensor_data["rain"]
             ):
                 sensor_data["pump"] = True
@@ -411,7 +423,7 @@ def simulate_sensors():
             # Stop irrigation once soil reaches
             # a sufficient moisture level.
 
-            elif sensor_data["soil_moisture"] >= 55:
+            elif sensor_data["soil_moisture"] >= settings["pump_off_at"]:
                 sensor_data["pump"] = False
 
 
@@ -555,6 +567,97 @@ def sensor_data_page():
     return render_template("sensor_data.html")
 
 # ============================================================
+# ADMIN
+# ============================================================
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+
+    if auth.is_admin():
+        return redirect(url_for("admin"))
+
+    error = None
+    status = 200
+
+    if request.method == "POST":
+        address = request.remote_addr
+
+        if not auth.valid_csrf(request.form.get("csrf")):
+            error, status = "The page expired. Please try again.", 400
+
+        elif auth.is_locked(address):
+            error, status = "Too many attempts. Wait one minute.", 429
+
+        elif auth.check_login(
+            request.form.get("username", ""),
+            request.form.get("password", "")
+        ):
+            auth.clear_failures(address)
+            session.clear()
+            session["admin"] = True
+            return redirect(url_for("admin"))
+
+        else:
+            auth.record_failure(address)
+            error, status = "Wrong username or password.", 401
+
+    return render_template(
+        "login.html",
+        error=error,
+        configured=auth.is_configured(),
+        csrf=auth.csrf_token()
+    ), status
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    if auth.valid_csrf(request.form.get("csrf")):
+        session.clear()
+    return redirect(url_for("login"))
+
+
+@app.route("/admin")
+@auth.admin_page
+def admin():
+    return render_template(
+        "admin.html",
+        csrf=auth.csrf_token(),
+        settings=settings,
+        firebase_loaded=db is not None,
+        sheets_loaded=worksheet is not None,
+        camera_stream_url=url_for("proxy_camera_stream"),
+        camera_capture_url=url_for("proxy_camera_capture"),
+        viewer_token=os.environ.get("CAMERA_VIEWER_TOKEN", "")
+    )
+
+
+@app.route("/api/admin/settings", methods=["POST"])
+@auth.admin_api
+def update_settings():
+
+    try:
+        new_settings = irrigation_settings.validate(
+            request.get_json(silent=True) or {}
+        )
+    except ValueError as error:
+        return jsonify({"success": False, "message": str(error)}), 400
+
+    settings.update(new_settings)
+    in_firebase = irrigation_settings.save(db, settings)
+
+    return jsonify({
+        "success": True,
+        "message": (
+            "Saved. Applies from the next sensor reading."
+            if in_firebase else
+            "Saved on this server only (not in Firebase). "
+            "Applies from the next sensor reading."
+        ),
+        "settings": settings
+    })
+
+
+# ============================================================
 # SENSOR API
 # ============================================================
 
@@ -665,6 +768,7 @@ def get_history():
 # ============================================================
 
 @app.route("/api/pump", methods=["POST"])
+@auth.admin_api
 def control_pump():
 
     data = request.get_json(silent=True) or {}
@@ -717,6 +821,7 @@ def control_pump():
 # ============================================================
 
 @app.route("/api/mode", methods=["POST"])
+@auth.admin_api
 def change_mode():
 
     data = request.get_json(silent=True) or {}
@@ -765,6 +870,7 @@ def get_control_state():
 # ============================================================
 
 @app.route("/firebase-test")
+@auth.admin_page
 def firebase_test():
 
     if db is None:
@@ -889,10 +995,10 @@ def receive_sensor_data():
             if sensor_data["rain"]:
                 sensor_data["pump"] = False
 
-            elif soil_moisture < 40:
+            elif soil_moisture < settings["pump_on_below"]:
                 sensor_data["pump"] = True
 
-            elif soil_moisture >= 55:
+            elif soil_moisture >= settings["pump_off_at"]:
                 sensor_data["pump"] = False
 
         # =====================================================
