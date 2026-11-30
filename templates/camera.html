@@ -27,8 +27,10 @@
 
         <p class="camera-nav">
             <a href="/">Dashboard</a>
+            {% if owner %}
             <a href="/analytics">Analytics</a>
             <a href="/sensor-data">Sensor Data</a>
+            {% endif %}
         </p>
 
         <section class="camera-card">

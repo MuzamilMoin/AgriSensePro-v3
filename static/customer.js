@@ -53,9 +53,13 @@
             const manual = data.mode === "manual";
             const reading = data.latest;
 
-            element("modeBadge").textContent = data.mode.toUpperCase();
-            element("automaticButton").classList.toggle("active", !manual);
-            element("manualButton").classList.toggle("active", manual);
+            // The control buttons exist only on the customer's own page.
+            if (element("modeBadge")) {
+                element("modeBadge").textContent = data.mode.toUpperCase();
+                element("automaticButton").classList.toggle("active", !manual);
+                element("manualButton").classList.toggle("active", manual);
+            }
+
             element("pumpState").textContent = data.pump ? "ON" : "OFF";
 
             if (!reading) return;
@@ -107,24 +111,29 @@
     }
 
 
-    const control = element("controlMessage");
+    function setUpControls() {
+        const control = element("controlMessage");
 
-    element("automaticButton").addEventListener("click",
-        () => send("mode", { mode: "automatic" }, control));
-    element("manualButton").addEventListener("click",
-        () => send("mode", { mode: "manual" }, control));
-    element("pumpOnButton").addEventListener("click",
-        () => send("pump", { action: "on" }, control));
-    element("pumpOffButton").addEventListener("click",
-        () => send("pump", { action: "off" }, control));
+        element("automaticButton").addEventListener("click",
+            () => send("mode", { mode: "automatic" }, control));
+        element("manualButton").addEventListener("click",
+            () => send("mode", { mode: "manual" }, control));
+        element("pumpOnButton").addEventListener("click",
+            () => send("pump", { action: "on" }, control));
+        element("pumpOffButton").addEventListener("click",
+            () => send("pump", { action: "off" }, control));
 
-    element("settingsForm").addEventListener("submit", (event) => {
-        event.preventDefault();
-        send("levels", {
-            pump_on_below: element("pumpOnBelow").value,
-            pump_off_at: element("pumpOffAt").value
-        }, element("settingsMessage"));
-    });
+        element("settingsForm").addEventListener("submit", (event) => {
+            event.preventDefault();
+            send("levels", {
+                pump_on_below: element("pumpOnBelow").value,
+                pump_off_at: element("pumpOffAt").value
+            }, element("settingsMessage"));
+        });
+    }
+
+
+    if (element("controlMessage")) setUpControls();
 
     refresh();
     refreshHistory();

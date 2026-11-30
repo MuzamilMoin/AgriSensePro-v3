@@ -19,16 +19,20 @@
                 <div class="page-title-row">
                     <h2>🌱 {{ record.name }}</h2>
                 </div>
-                <p>{% if admin_view %}Admin view of this customer's system.{% else %}Your irrigation system.{% endif %}</p>
+                <p>{% if admin_view %}View only. The farm's user controls irrigation.{% else %}Your farm.{% endif %}</p>
             </div>
 
             {% if admin_view %}
-            <a class="admin-link" href="/admin/customers">Back to customers</a>
+            <a class="admin-link" href="/admin/farms">Back to farms</a>
             {% else %}
-            <form method="post" action="{{ url_for('logout') }}">
-                <input type="hidden" name="csrf" value="{{ csrf }}">
-                <button class="logout-button" type="submit">Log out</button>
-            </form>
+            <div class="header-actions">
+                <a class="logout-button" href="/my">My farms</a>
+                {% if camera %}<a class="logout-button" href="/camera">Camera</a>{% endif %}
+                <form method="post" action="{{ url_for('logout') }}">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                    <button class="logout-button" type="submit">Log out</button>
+                </form>
+            </div>
             {% endif %}
         </header>
 
@@ -52,6 +56,7 @@
                 </div>
             </div>
 
+            {% if not admin_view %}
             <div class="panel">
                 <div class="panel-header">
                     <div>
@@ -97,6 +102,7 @@
                 </form>
                 <div class="control-message" id="settingsMessage" role="status"></div>
             </div>
+            {% endif %}
 
         </section>
 

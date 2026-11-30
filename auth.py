@@ -106,6 +106,14 @@ def is_admin():
     return session.get("admin") is True
 
 
+def is_owner():
+    """The system owner: sees their own farm, camera and history.
+
+    This alone does not open the admin panel.
+    """
+    return session.get("owner") is True or is_admin()
+
+
 def csrf_token():
     if "csrf" not in session:
         session["csrf"] = secrets.token_urlsafe(32)
@@ -122,12 +130,39 @@ def valid_csrf(supplied):
 
 
 def admin_page(view):
-    """Send visitors who are not logged in to the login page."""
+    """Ask for the admin username and password first."""
 
     @wraps(view)
     def wrapper(*args, **kwargs):
         if not is_admin():
+            return redirect(url_for("admin_login"))
+        return view(*args, **kwargs)
+
+    return wrapper
+
+
+def owner_page(view):
+    """Pages showing the owner's farm."""
+
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if not is_owner():
             return redirect(url_for("login"))
+        return view(*args, **kwargs)
+
+    return wrapper
+
+
+def owner_api(view):
+    """Data from the owner's farm."""
+
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if not is_owner():
+            return jsonify({
+                "success": False,
+                "message": "Please log in."
+            }), 401
         return view(*args, **kwargs)
 
     return wrapper

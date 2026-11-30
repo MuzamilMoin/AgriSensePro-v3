@@ -2,6 +2,18 @@
 // AGRISENSE DASHBOARD
 // ============================================================
 
+// A customer's dashboard sets these on <body>; the owner's uses the defaults.
+const page = document.body.dataset;
+const latestUrl = page.latest || "/api/firebase/latest";
+const historyUrl = page.history || "/api/history";
+
+function postHeaders() {
+    return {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": page.csrf || ""
+    };
+}
+
 let environmentChart;
 let soilChart;
 
@@ -197,7 +209,7 @@ async function updateSensors() {
     try {
 
         const response =
-            await fetch("/api/firebase/latest");
+            await fetch(latestUrl);
 
         if (!response.ok) {
             throw new Error("Sensor API error");
@@ -435,7 +447,7 @@ async function updateCharts() {
     try {
 
         const response =
-            await fetch("/api/history");
+            await fetch(historyUrl);
 
         if (!response.ok) {
             throw new Error("History API error");
@@ -494,14 +506,11 @@ async function setMode(mode) {
 
         const response =
             await fetch(
-                "/api/mode",
+                `${page.api}/mode`,
                 {
                     method: "POST",
 
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
+                    headers: postHeaders(),
 
                     body: JSON.stringify({
                         mode: mode
@@ -599,14 +608,11 @@ async function controlPump(action) {
 
         const response =
             await fetch(
-                "/api/pump",
+                `${page.api}/pump`,
                 {
                     method: "POST",
 
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
+                    headers: postHeaders(),
 
                     body: JSON.stringify({
                         action: action
@@ -669,7 +675,35 @@ function clearControlMessage() {
 // INITIALIZATION
 // ============================================================
 
+function setUpSettings() {
+    const form = document.getElementById("settingsForm");
+
+    if (!form) return;
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const message = document.getElementById("settingsMessage");
+
+        try {
+            const response = await fetch(`${page.api}/levels`, {
+                method: "POST",
+                headers: postHeaders(),
+                body: JSON.stringify({
+                    pump_on_below: document.getElementById("pumpOnBelow").value,
+                    pump_off_at: document.getElementById("pumpOffAt").value
+                })
+            });
+            message.textContent = (await response.json()).message || "";
+        } catch (error) {
+            message.textContent = "Could not save the settings.";
+        }
+    });
+}
+
+
 async function initializeDashboard() {
+
+    setUpSettings();
 
     initializeCharts();
 

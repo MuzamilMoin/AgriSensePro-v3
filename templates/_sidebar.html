@@ -1,0 +1,36 @@
+<aside class="sidebar">
+
+    <div class="brand">
+        <div class="brand-icon">🌱</div>
+        <div>
+            <h1>AgriSense</h1>
+            <span>Smart Irrigation</span>
+        </div>
+    </div>
+
+    <nav class="navigation">
+        {% set home = "/my/farms/" ~ farm.id if farm else "/" %}
+        <a href="{{ home }}" class="nav-item {{ 'active' if page == 'dashboard' }}"><span>▣</span>Dashboard</a>
+        <a href="{{ home }}#control" class="nav-item"><span>💧</span>Irrigation Control</a>
+        {% if farm %}
+        <a href="{{ home }}/analytics" class="nav-item {{ 'active' if page == 'analytics' }}"><span>◒</span>Analytics</a>
+        {% if camera %}<a href="/camera" class="nav-item"><span>▣</span>Live Camera</a>{% endif %}
+        {% if many_farms %}<a href="/my" class="nav-item"><span>🌾</span>My Farms</a>{% endif %}
+        <a href="/my/password" class="nav-item"><span>🔑</span>Change Password</a>
+        {% else %}
+        <a href="/analytics" class="nav-item {{ 'active' if page == 'analytics' }}"><span>◒</span>Analytics</a>
+        <a href="/sensor-data" class="nav-item"><span>🗐</span>Sensor Data</a>
+        <a href="/camera" class="nav-item"><span>▣</span>Live Camera</a>
+        <a href="/admin" class="nav-item"><span>🔒</span>Admin Panel</a>
+        {% endif %}
+    </nav>
+
+    <div class="sidebar-device">
+        <div class="device-status-dot"></div>
+        <div>
+            <strong>{{ farm.name if farm else "Device Online" }}</strong>
+            <span>{{ "Your farm" if farm else "Simulation Mode" }}</span>
+        </div>
+    </div>
+
+</aside>

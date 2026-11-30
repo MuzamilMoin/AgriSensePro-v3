@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Farms | AgriSense</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <main class="customer-page">
+
+        <header class="topbar">
+            <div>
+                <div class="page-title-row"><h2>Farms</h2></div>
+                <p>All farms and who uses them.</p>
+            </div>
+            <div class="header-actions">
+                <a class="logout-button" href="/admin/customers">Users</a>
+                <a class="logout-button" href="/admin">Admin panel</a>
+            </div>
+        </header>
+
+        {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+        {% if message %}<p class="notice">{{ message }}</p>{% endif %}
+
+        {% if device_key %}
+        <div class="panel notice-panel">
+            <h3>Device key for {{ key_for }}</h3>
+            <p class="admin-note">Put this in that farm's ESP32 code. It is shown only now.</p>
+            <code class="device-key">{{ device_key }}</code>
+        </div>
+        {% endif %}
+
+        <div class="panel table-panel">
+            <div class="panel-header"><div><h3>Add a farm</h3></div></div>
+            <form method="post" action="/admin/farms" class="inline-form">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <input name="name" placeholder="Farm name" maxlength="60" required>
+                <button class="primary-button" type="submit">Create farm</button>
+            </form>
+        </div>
+
+        <div class="panel table-panel">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Farm</th><th>Used by</th><th>Soil %</th><th>Pump</th><th>Last reading</th><th>Manage</th></tr>
+                </thead>
+                <tbody>
+                    {% for farm in farms %}
+                    <tr>
+                        <td><a href="/admin/farms/{{ farm.id }}">{{ farm.name }}</a></td>
+                        <td>{{ names.get(farm.owner, "Unknown user") if farm.owner else "Nobody" }}</td>
+                        <td>{{ farm.latest.average_soil_moisture if farm.latest else "-" }}</td>
+                        <td>{{ "ON" if farm.pump else "OFF" }}</td>
+                        <td>{{ farm.latest.time if farm.latest else "None yet" }}</td>
+                        <td>
+                            <form method="post" action="/admin/farms/{{ farm.id }}/assign" class="inline-form">
+                                <input type="hidden" name="csrf" value="{{ csrf }}">
+                                <select name="uid" required>
+                                    <option value="">Choose a user</option>
+                                    {% for user in users %}
+                                    <option value="{{ user.id }}" {{ "selected" if user.id == farm.owner }}>{{ user.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button class="logout-button" type="submit">Assign</button>
+                            </form>
+                            {% if farm.owner %}
+                            <form method="post" action="/admin/farms/{{ farm.id }}/assign" class="inline-form">
+                                <input type="hidden" name="csrf" value="{{ csrf }}">
+                                <input type="hidden" name="uid" value="">
+                                <button class="logout-button" type="submit">Remove user</button>
+                            </form>
+                            {% endif %}
+                            <form method="post" action="/admin/farms/{{ farm.id }}/device-key" class="inline-form">
+                                <input type="hidden" name="csrf" value="{{ csrf }}">
+                                <button class="logout-button" type="submit">New device key</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6">No farms yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+</body>
+
+</html>

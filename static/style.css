@@ -1595,3 +1595,27 @@ body {
     word-break: break-all;
     user-select: all;
 }
+
+.header-actions {
+    display: flex;
+    gap: 8px;
+}
+
+a.logout-button {
+    color: inherit;
+    text-decoration: none;
+}
+
+.steps {
+    padding-left: 20px;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.inline-form select {
+    padding: 9px 10px;
+    border: 1px solid #d5ded8;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 13px;
+}

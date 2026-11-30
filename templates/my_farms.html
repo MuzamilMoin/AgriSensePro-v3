@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My farms | AgriSense</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <main class="customer-page">
+
+        <header class="topbar">
+            <div>
+                <div class="page-title-row"><h2>🌱 {{ user.name }}</h2></div>
+                <p>Your farms</p>
+            </div>
+            <div class="header-actions">
+                {% if user.camera %}<a class="logout-button" href="/camera">Camera</a>{% endif %}
+                <a class="logout-button" href="/my/password">Change password</a>
+                <form method="post" action="{{ url_for('logout') }}">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                    <button class="logout-button" type="submit">Log out</button>
+                </form>
+            </div>
+        </header>
+
+        <section class="admin-grid">
+            {% for farm in farms %}
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h3>{{ farm.name }}</h3>
+                        <p>Last reading: {{ farm.latest.time if farm.latest else "none yet" }}</p>
+                    </div>
+                </div>
+                <a class="admin-link" href="/my/farms/{{ farm.id }}">Open farm</a>
+            </div>
+            {% else %}
+            <div class="panel">
+                <p class="admin-note">No farm is assigned to you yet. Please contact your admin.</p>
+            </div>
+            {% endfor %}
+        </section>
+
+    </main>
+</body>
+
+</html>

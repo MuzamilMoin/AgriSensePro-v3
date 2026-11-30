@@ -20,7 +20,8 @@
 </head>
 
 
-<body>
+<body{% if farm %} data-sensors="{{ api }}/latest"
+    data-history="{{ api }}/history"{% endif %}>
 
 <div class="app-container">
 
@@ -28,62 +29,7 @@
          SIDEBAR
     ====================================================== -->
 
-    <aside class="sidebar">
-
-        <div class="brand">
-
-            <div class="brand-icon">🌱</div>
-
-            <div>
-                <h1>AgriSense</h1>
-                <span>Smart Irrigation</span>
-            </div>
-
-        </div>
-
-
-        <nav class="navigation">
-
-            <a href="/" class="nav-item">
-                <span>▣</span>
-                Dashboard
-            </a>
-
-            <a href="/#control" class="nav-item">
-                <span>💧</span>
-                Irrigation Control
-            </a>
-
-            <a href="/analytics" class="nav-item active">
-                <span>◒</span>
-                Analytics
-            </a>
-
-            <a href="/sensor-data" class="nav-item">
-                <span>🗐</span>
-                Sensor Data
-            </a>
-
-            <a href="/camera" class="nav-item">
-                <span>▣</span>
-                Live Camera
-            </a>
-
-        </nav>
-
-
-        <div class="sidebar-device">
-
-            <div class="device-status-dot"></div>
-
-            <div>
-                <strong>Device Online</strong>
-                <span>Simulation Mode</span>
-            </div>
-
-        </div>
-
-    </aside>
+    {% set page = "analytics" %}{% include "_sidebar.html" %}
 
 
     <!-- =====================================================

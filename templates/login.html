@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Log in | AgriSense</title>
+    <title>{{ 'Admin Login' if admin_panel else 'Log in' }} | AgriSense</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -16,8 +16,8 @@
 
             <div class="panel-header">
                 <div>
-                    <h3>🌱 AgriSense</h3>
-                    <p>Log in to your irrigation system.</p>
+                    <h3>🌱 AgriSense{{ ' Admin' if admin_panel }}</h3>
+                    <p>{{ 'Enter the admin username and password.' if admin_panel else 'Log in to your irrigation system.' }}</p>
                 </div>
             </div>
 
@@ -29,11 +29,11 @@
             </p>
             {% endif %}
 
-            <form method="post" action="{{ url_for('login') }}">
+            <form method="post" action="{{ url_for('admin_login' if admin_panel else 'login') }}">
                 <input type="hidden" name="csrf" value="{{ csrf }}">
 
                 <label class="form-field">
-                    Username
+                    {{ 'Admin username' if admin_panel else 'Email' }}
                     <input name="username" autocomplete="username" required autofocus>
                 </label>
 
@@ -49,7 +49,14 @@
                 <button class="primary-button" type="submit">Log in</button>
             </form>
 
-            <p class="admin-note"><a href="/">Back to dashboard</a></p>
+            {% if not admin_panel %}
+            <p class="admin-note">Forgot your password? Contact your admin to get a new one.</p>
+            <p class="admin-note"><a href="/admin/login">Admin login</a></p>
+            {% endif %}
+
+            {% if admin_panel %}
+            <p class="admin-note"><a href="/login">Back to customer login</a></p>
+            {% endif %}
 
         </div>
     </main>

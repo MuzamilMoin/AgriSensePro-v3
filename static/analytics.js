@@ -295,7 +295,7 @@ async function updateCharts() {
     try {
 
         const response =
-            await fetch("/api/firebase/history");
+            await fetch(document.body.dataset.history || "/api/firebase/history");
 
         if (!response.ok) {
             throw new Error("History request failed");
@@ -355,7 +355,7 @@ async function updateSensors() {
     try {
 
         const response =
-            await fetch("/api/sensors");
+            await fetch(document.body.dataset.sensors || "/api/sensors");
 
         if (!response.ok) {
             throw new Error("Sensor request failed");

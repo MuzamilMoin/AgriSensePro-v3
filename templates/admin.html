@@ -4,7 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf }}">
 
     <title>Admin Panel | AgriSense</title>
 
@@ -26,7 +25,8 @@
 
             <nav class="navigation">
                 <a href="/admin" class="nav-item active"><span>🔒</span>Admin</a>
-                <a href="/admin/customers" class="nav-item"><span>👥</span>Customers</a>
+                <a href="/admin/farms" class="nav-item"><span>🌾</span>Farms</a>
+                <a href="/admin/customers" class="nav-item"><span>👥</span>Users</a>
                 <a href="/" class="nav-item"><span>▣</span>Dashboard</a>
                 <a href="/analytics" class="nav-item"><span>◒</span>Analytics</a>
                 <a href="/sensor-data" class="nav-item"><span>🗐</span>Sensor Data</a>
@@ -42,7 +42,7 @@
                     <div class="page-title-row">
                         <h2>Admin Panel</h2>
                     </div>
-                    <p>Every control for your irrigation system.</p>
+                    <p>Manage customers and monitor your system.</p>
                 </div>
 
                 <form method="post" action="{{ url_for('logout') }}">
@@ -56,40 +56,13 @@
                 <div class="panel">
                     <div class="panel-header">
                         <div>
-                            <h3>Irrigation Control</h3>
-                            <p>Mode and water pump</p>
+                            <h3>Farms and Users</h3>
+                            <p>Assign farms and manage passwords</p>
                         </div>
-                        <div class="mode-badge" id="modeBadge">--</div>
                     </div>
-
-                    <div class="mode-selector">
-                        <button class="mode-button" id="automaticButton" type="button">
-                            <span>🤖</span>
-                            <div>
-                                <strong>Automatic</strong>
-                                <small>System controls pump</small>
-                            </div>
-                        </button>
-
-                        <button class="mode-button" id="manualButton" type="button">
-                            <span>🖐️</span>
-                            <div>
-                                <strong>Manual</strong>
-                                <small>You control the pump</small>
-                            </div>
-                        </button>
-                    </div>
-
-                    <div class="pump-controls">
-                        <button class="pump-button pump-on" id="pumpOnButton" type="button">
-                            <span>▶</span> Turn Pump ON
-                        </button>
-                        <button class="pump-button pump-off" id="pumpOffButton" type="button">
-                            <span>■</span> Turn Pump OFF
-                        </button>
-                    </div>
-
-                    <div class="control-message" id="controlMessage" role="status"></div>
+                    <p class="admin-note">Each user controls irrigation on their own farms.</p>
+                    <a class="admin-link" href="/admin/farms">Manage farms</a>
+                    <a class="admin-link" href="/admin/customers">Manage users</a>
                 </div>
 
                 <div class="panel">
@@ -134,33 +107,6 @@
                     <p class="admin-note">
                         <a href="/firebase-test" target="_blank" rel="noopener">Test Firebase now</a>
                     </p>
-                </div>
-
-                <div class="panel">
-                    <div class="panel-header">
-                        <div>
-                            <h3>Pump Settings</h3>
-                            <p>Used in automatic mode. Rain always stops the pump.</p>
-                        </div>
-                    </div>
-
-                    <form id="settingsForm">
-                        <label class="form-field">
-                            Turn pump ON when soil moisture is below (%)
-                            <input id="pumpOnBelow" type="number" min="0" max="100" step="1" required
-                                value="{{ settings.pump_on_below | round | int }}">
-                        </label>
-
-                        <label class="form-field">
-                            Turn pump OFF when soil moisture reaches (%)
-                            <input id="pumpOffAt" type="number" min="0" max="100" step="1" required
-                                value="{{ settings.pump_off_at | round | int }}">
-                        </label>
-
-                        <button class="primary-button" type="submit">Save settings</button>
-                    </form>
-
-                    <div class="control-message" id="settingsMessage" role="status"></div>
                 </div>
 
             </section>

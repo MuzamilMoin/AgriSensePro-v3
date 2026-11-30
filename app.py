@@ -1,3 +1,4 @@
+import functools
 import random
 import os
 import socket
@@ -18,6 +19,7 @@ from google.oauth2.service_account import Credentials
 
 import auth
 import customers
+import firebase_login
 import irrigation_settings
 from camera_feed import CameraFeed
 
@@ -116,7 +118,7 @@ app.config.update(
     SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER"))
 )
 
-# Pump levels used in automatic mode; editable on the admin screen.
+# Pump levels used in automatic mode by the original farm.
 settings = irrigation_settings.load(db)
 
 # Render sits in front of the app; this restores the visitor's address.
@@ -129,6 +131,38 @@ customer_service = (
     if db is not None else None
 )
 app.register_blueprint(customers.create_blueprint(customer_service))
+
+
+@app.after_request
+def security_headers(response):
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "same-origin"
+    # Keep private pages out of the browser cache after logout.
+    if request.endpoint not in ("static", "proxy_camera_stream"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def camera_allowed():
+    if auth.is_owner():
+        return True
+    record = customers.current_customer(customer_service)
+    return bool(record and record.get("camera"))
+
+
+def camera_only(view):
+    """The owner, or a customer the admin gave camera access."""
+
+    @functools.wraps(view)
+    def wrapper(*args, **kwargs):
+        if not camera_allowed():
+            if customers.current_customer(customer_service):
+                return redirect(url_for("customers.my_dashboard"))
+            return redirect(url_for("login"))
+        return view(*args, **kwargs)
+
+    return wrapper
 
 def valid_control_token():
     expected_token = os.environ.get("PUMP_CONTROL_TOKEN")
@@ -477,20 +511,27 @@ def simulate_sensors():
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    if auth.is_owner():
+        return render_template("index.html", csrf=auth.csrf_token())
+    if customers.current_customer(customer_service):
+        return redirect(url_for("customers.my_dashboard"))
+    return redirect(url_for("login"))
 
 
 
 @app.route("/camera")
+@camera_only
 def camera():
     return render_template(
         "camera.html",
+        owner=auth.is_owner(),
         camera_stream_url=url_for("proxy_camera_stream"),
         camera_capture_url=url_for("proxy_camera_capture"),
         viewer_token=os.environ.get("CAMERA_VIEWER_TOKEN", "")
     )
 
 @app.route("/camera/stream")
+@camera_only
 def proxy_camera_stream():
     print("CAMERA STREAM requested by", request.remote_addr)
     try:
@@ -521,6 +562,7 @@ def proxy_camera_stream():
 
 
 @app.route("/camera/capture")
+@camera_only
 def proxy_camera_capture():
     print("CAMERA CAPTURE requested by", request.remote_addr)
     try:
@@ -573,10 +615,12 @@ def proxy_camera_capture():
 # ============================================================
 
 @app.route("/analytics")
+@auth.owner_page
 def analytics():
     return render_template("analytics.html")
 
 @app.route("/sensor-data")
+@auth.owner_page
 def sensor_data_page():
     return render_template("sensor_data.html")
 
@@ -584,62 +628,94 @@ def sensor_data_page():
 # ADMIN
 # ============================================================
 
-@app.route("/login", methods=["GET", "POST"])
-def login():
-
-    if auth.is_admin():
-        return redirect(url_for("admin"))
-
-    if customers.current_customer(customer_service):
-        return redirect(url_for("customers.my_dashboard"))
-
-    error = None
-    status = 200
-
-    if request.method == "POST":
-        address = request.remote_addr
-
-        if not auth.valid_csrf(request.form.get("csrf")):
-            error, status = "The page expired. Please try again.", 400
-
-        elif auth.is_locked(address):
-            error, status = "Too many attempts. Wait one minute.", 429
-
-        elif auth.check_login(
-            request.form.get("username", ""),
-            request.form.get("password", "")
-        ):
-            auth.clear_failures(address)
-            session.clear()
-            session["admin"] = True
-            return redirect(url_for("admin"))
-
-        else:
-            record = None
-            if customer_service and not auth.is_admin_username(
-                request.form.get("username", "")
-            ):
-                record = customer_service.authenticate(
-                    request.form.get("username", ""),
-                    request.form.get("password", "")
-                )
-
-            if record:
-                auth.clear_failures(address)
-                session.clear()
-                session["customer"] = record["username"]
-                session["version"] = record["session_version"]
-                return redirect(url_for("customers.my_dashboard"))
-
-            auth.record_failure(address)
-            error, status = "Wrong username or password.", 401
-
+def login_form(admin_panel, error=None, status=200):
     return render_template(
         "login.html",
+        admin_panel=admin_panel,
         error=error,
         configured=auth.is_configured(),
         csrf=auth.csrf_token()
     ), status
+
+
+def login_problem():
+    """Checks shared by both login forms."""
+    if not auth.valid_csrf(request.form.get("csrf")):
+        return "The page expired. Please try again.", 400
+    if auth.is_locked(request.remote_addr):
+        return "Too many attempts. Wait one minute.", 429
+    return None
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    """Customer login. The admin has a separate form."""
+
+    if auth.is_owner():
+        return redirect(url_for("index"))
+
+    if customers.current_customer(customer_service):
+        return redirect(url_for("customers.my_dashboard"))
+
+    if request.method != "POST":
+        return login_form(False)
+
+    problem = login_problem()
+    if problem:
+        return login_form(False, *problem)
+
+    address = request.remote_addr
+    username = request.form.get("username", "")
+    password = request.form.get("password", "")
+
+    record = None
+    if customer_service:
+        try:
+            record = customer_service.authenticate(username, password)
+        except firebase_login.LoginUnavailable as error:
+            print("Customer login unavailable:", error)
+            return login_form(
+                False, "Customer login is not available right now.", 503
+            )
+
+    if record:
+        auth.clear_failures(address)
+        session.clear()
+        session["customer"] = record["id"]
+        session["version"] = record["session_version"]
+        return redirect(url_for("customers.my_dashboard"))
+
+    auth.record_failure(address)
+    return login_form(False, "Wrong username or password.", 401)
+
+
+@app.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+    """Admin login, reached from the login page."""
+
+    if auth.is_admin():
+        return redirect(url_for("admin"))
+
+    if request.method != "POST":
+        return login_form(True)
+
+    problem = login_problem()
+    if problem:
+        return login_form(True, *problem)
+
+    address = request.remote_addr
+    if auth.check_login(
+        request.form.get("username", ""),
+        request.form.get("password", "")
+    ):
+        auth.clear_failures(address)
+        session.clear()
+        session["owner"] = True
+        session["admin"] = True
+        return redirect(url_for("admin"))
+
+    auth.record_failure(address)
+    return login_form(True, "Wrong admin username or password.", 401)
 
 
 @app.route("/logout", methods=["POST"])
@@ -655,7 +731,6 @@ def admin():
     return render_template(
         "admin.html",
         csrf=auth.csrf_token(),
-        settings=settings,
         firebase_loaded=db is not None,
         sheets_loaded=worksheet is not None,
         camera_stream_url=url_for("proxy_camera_stream"),
@@ -664,41 +739,17 @@ def admin():
     )
 
 
-@app.route("/api/admin/settings", methods=["POST"])
-@auth.admin_api
-def update_settings():
-
-    try:
-        new_settings = irrigation_settings.validate(
-            request.get_json(silent=True) or {}
-        )
-    except ValueError as error:
-        return jsonify({"success": False, "message": str(error)}), 400
-
-    settings.update(new_settings)
-    in_firebase = irrigation_settings.save(db, settings)
-
-    return jsonify({
-        "success": True,
-        "message": (
-            "Saved. Applies from the next sensor reading."
-            if in_firebase else
-            "Saved on this server only (not in Firebase). "
-            "Applies from the next sensor reading."
-        ),
-        "settings": settings
-    })
-
-
 # ============================================================
 # SENSOR API
 # ============================================================
 
 @app.route("/api/sensors")
+@auth.owner_api
 def get_sensors():
     return jsonify(sensor_data)
 
 @app.route("/api/firebase/latest")
+@auth.owner_api
 def get_latest_firebase_data():
 
     if db is None:
@@ -741,6 +792,7 @@ def get_latest_firebase_data():
         }), 500
 
 @app.route("/api/firebase/history")
+@auth.owner_api
 def get_firebase_history():
 
     if db is None:
@@ -792,90 +844,9 @@ def get_firebase_history():
 # ============================================================
 
 @app.route("/api/history")
+@auth.owner_api
 def get_history():
     return jsonify(history)
-
-
-# ============================================================
-# PUMP CONTROL
-# ============================================================
-
-@app.route("/api/pump", methods=["POST"])
-@auth.admin_api
-def control_pump():
-
-    data = request.get_json(silent=True) or {}
-
-    action = data.get("action")
-
-
-    # --------------------------------------------------------
-    # Validate action
-    # --------------------------------------------------------
-
-    if action not in ["on", "off"]:
-
-        return jsonify({
-            "success": False,
-            "message": "Invalid pump action."
-        }), 400
-
-
-    # --------------------------------------------------------
-    # Manual control only
-    # --------------------------------------------------------
-
-    if sensor_data["mode"] != "manual":
-
-        return jsonify({
-            "success": False,
-            "message": (
-                "Switch to Manual mode before "
-                "controlling the pump."
-            )
-        }), 400
-
-
-    # --------------------------------------------------------
-    # Change pump state
-    # --------------------------------------------------------
-
-    sensor_data["pump"] = action == "on"
-
-
-    return jsonify({
-        "success": True,
-        "pump": sensor_data["pump"]
-    })
-
-
-# ============================================================
-# CHANGE PUMP MODE
-# ============================================================
-
-@app.route("/api/mode", methods=["POST"])
-@auth.admin_api
-def change_mode():
-
-    data = request.get_json(silent=True) or {}
-    mode = data.get("mode")
-
-    # Validate mode
-    if mode not in ["automatic", "manual"]:
-        return jsonify({
-            "success": False,
-            "message": "Invalid mode."
-        }), 400
-
-    # Update mode and start with pump OFF
-    sensor_data["mode"] = mode
-    sensor_data["pump"] = False
-
-    return jsonify({
-        "success": True,
-        "mode": sensor_data["mode"],
-        "pump": sensor_data["pump"]
-    })
 
 
 # ============================================================
@@ -968,7 +939,7 @@ def receive_customer_reading():
         }), 400
 
     try:
-        record = customer_service.record_reading(record["username"], data)
+        record = customer_service.record_reading(record["id"], data)
     except (TypeError, ValueError) as error:
         return jsonify({"success": False, "message": str(error)}), 400
 
@@ -1171,6 +1142,6 @@ if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=5000,
-        debug=True,
+        debug=os.environ.get("FLASK_DEBUG") == "1",
         use_reloader=False
     )
