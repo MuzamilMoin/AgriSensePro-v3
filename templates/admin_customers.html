@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Customers | AgriSense Admin</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <main class="customer-page">
+
+        <header class="topbar">
+            <div>
+                <div class="page-title-row">
+                    <h2>Customers</h2>
+                </div>
+                <p>Only you can create accounts. There is no signup.</p>
+            </div>
+            <a class="admin-link" href="/admin">Back to admin panel</a>
+        </header>
+
+        {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+        {% if message %}<p class="notice">{{ message }}</p>{% endif %}
+
+        {% if device_key %}
+        <div class="panel notice-panel">
+            <h3>Device key for {{ key_for }}</h3>
+            <p class="admin-note">
+                Put this in that customer's ESP32 code. It is shown only now, so copy it before leaving.
+            </p>
+            <code class="device-key">{{ device_key }}</code>
+        </div>
+        {% endif %}
+
+        <div class="panel table-panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Add a customer</h3>
+                    <p>Give the customer this username and password.</p>
+                </div>
+            </div>
+            <form method="post" action="/admin/customers" class="inline-form" autocomplete="off">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <input name="name" placeholder="Customer or farm name" required>
+                <input name="username" placeholder="username" pattern="[a-z0-9_\-]{3,30}" required>
+                <input name="password" type="password" placeholder="Password (8+ characters)" minlength="8"
+                    autocomplete="new-password" required>
+                <button class="primary-button" type="submit">Create account</button>
+            </form>
+        </div>
+
+        <div class="panel table-panel">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Customer</th><th>Username</th><th>Last reading</th><th>Status</th><th>Manage</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in customers %}
+                    <tr>
+                        <td><a href="/admin/customers/{{ item.username }}">{{ item.name }}</a></td>
+                        <td>{{ item.username }}</td>
+                        <td>{{ item.latest.time if item.latest else "None yet" }}</td>
+                        <td>{{ "Active" if item.active else "Disabled" }}</td>
+                        <td>
+                            <form method="post" action="/admin/customers/{{ item.username }}/password" class="inline-form">
+                                <input type="hidden" name="csrf" value="{{ csrf }}">
+                                <input name="password" type="password" placeholder="New password" minlength="8"
+                                    autocomplete="new-password" required>
+                                <button class="logout-button" type="submit">Reset password</button>
+                            </form>
+                            <form method="post" action="/admin/customers/{{ item.username }}/active" class="inline-form">
+                                <input type="hidden" name="csrf" value="{{ csrf }}">
+                                <input type="hidden" name="active" value="{{ 0 if item.active else 1 }}">
+                                <button class="logout-button" type="submit">{{ "Disable" if item.active else "Enable" }}</button>
+                            </form>
+                            <form method="post" action="/admin/customers/{{ item.username }}/device-key" class="inline-form">
+                                <input type="hidden" name="csrf" value="{{ csrf }}">
+                                <button class="logout-button" type="submit">New device key</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5">No customers yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+</body>
+
+</html>

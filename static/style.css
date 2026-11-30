@@ -1527,3 +1527,71 @@ body {
     font-size: 13px;
     cursor: pointer;
 }
+
+
+/* ============================================================
+   CUSTOMERS
+============================================================ */
+
+.customer-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 20px;
+}
+
+.table-panel {
+    margin-bottom: 18px;
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.data-table th,
+.data-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid #e3e9e5;
+    text-align: left;
+    vertical-align: top;
+}
+
+.inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.inline-form input {
+    padding: 9px 10px;
+    border: 1px solid #d5ded8;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 13px;
+}
+
+.inline-form .primary-button {
+    margin-top: 0;
+}
+
+.notice {
+    margin-bottom: 14px;
+    color: #238044;
+    font-weight: 600;
+}
+
+.notice-panel {
+    margin-bottom: 18px;
+    border: 2px solid #238044;
+}
+
+.device-key {
+    display: block;
+    margin-top: 10px;
+    font-size: 15px;
+    word-break: break-all;
+    user-select: all;
+}

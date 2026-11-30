@@ -13,9 +13,11 @@ from firebase_admin import credentials, firestore
 from flask import Flask, Response, jsonify, redirect, render_template, request, session, stream_with_context, url_for
 
 import gspread
+from werkzeug.middleware.proxy_fix import ProxyFix
 from google.oauth2.service_account import Credentials
 
 import auth
+import customers
 import irrigation_settings
 from camera_feed import CameraFeed
 
@@ -45,6 +47,7 @@ except Exception as e:
 
 # Connect Google Sheets
 worksheet = None
+spreadsheet = None
 
 try:
     sheets_credentials = Credentials.from_service_account_file(
@@ -115,6 +118,17 @@ app.config.update(
 
 # Pump levels used in automatic mode; editable on the admin screen.
 settings = irrigation_settings.load(db)
+
+# Render sits in front of the app; this restores the visitor's address.
+if os.environ.get("RENDER"):
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
+
+# Customer accounts need Firebase.
+customer_service = (
+    customers.CustomerService(customers.FirestoreStore(db), spreadsheet)
+    if db is not None else None
+)
+app.register_blueprint(customers.create_blueprint(customer_service))
 
 def valid_control_token():
     expected_token = os.environ.get("PUMP_CONTROL_TOKEN")
@@ -576,6 +590,9 @@ def login():
     if auth.is_admin():
         return redirect(url_for("admin"))
 
+    if customers.current_customer(customer_service):
+        return redirect(url_for("customers.my_dashboard"))
+
     error = None
     status = 200
 
@@ -598,6 +615,22 @@ def login():
             return redirect(url_for("admin"))
 
         else:
+            record = None
+            if customer_service and not auth.is_admin_username(
+                request.form.get("username", "")
+            ):
+                record = customer_service.authenticate(
+                    request.form.get("username", ""),
+                    request.form.get("password", "")
+                )
+
+            if record:
+                auth.clear_failures(address)
+                session.clear()
+                session["customer"] = record["username"]
+                session["version"] = record["session_version"]
+                return redirect(url_for("customers.my_dashboard"))
+
             auth.record_failure(address)
             error, status = "Wrong username or password.", 401
 
@@ -852,6 +885,18 @@ def change_mode():
 @app.route("/api/control-state", methods=["GET"])
 def get_control_state():
 
+    if request.headers.get("X-Device-Key") is not None:
+        record = customer_for_device()
+        if not record:
+            return jsonify({
+                "success": False, "message": "Unknown device."
+            }), 401
+        return jsonify({
+            "success": True,
+            "mode": record["mode"],
+            "pump": record["pump"]
+        })
+
     if not valid_control_token():
         return jsonify({
             "success": False,
@@ -902,11 +947,48 @@ def firebase_test():
             "error": str(e)
         }), 500
 
+def customer_for_device():
+    if customer_service is None:
+        return None
+    return customer_service.by_device_key(
+        request.headers.get("X-Device-Key", "")
+    )
+
+
+def receive_customer_reading():
+    """Readings from a customer's ESP32; kept apart from every other farm."""
+    record = customer_for_device()
+    if not record:
+        return jsonify({"success": False, "message": "Unknown device."}), 401
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data:
+        return jsonify({
+            "success": False, "message": "No JSON data received."
+        }), 400
+
+    try:
+        record = customer_service.record_reading(record["username"], data)
+    except (TypeError, ValueError) as error:
+        return jsonify({"success": False, "message": str(error)}), 400
+
+    return jsonify({
+        "success": True,
+        "message": "Sensor data received successfully.",
+        "pump": record["pump"],
+        "mode": record["mode"],
+        "soil_status": record["latest"]["soil_status"]
+    })
+
+
 @app.route("/api/sensor-data", methods=["POST"])
 @app.route("/api/telemetry", methods=["POST"])
 def receive_sensor_data():
 
     global sensor_data
+
+    if request.headers.get("X-Device-Key") is not None:
+        return receive_customer_reading()
 
     try:
         data = request.get_json()

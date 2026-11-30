@@ -48,17 +48,31 @@ def is_configured():
     )
 
 
+def admin_username():
+    return (
+        os.environ.get("ADMIN_USERNAME", "").strip()
+        or _load_file().get("username")
+        or "admin"
+    )
+
+
+def is_admin_username(username):
+    """Customers may not use the admin's name."""
+    return username.strip().lower() == admin_username().lower()
+
+
 def check_login(username, password):
     stored = _load_file()
-    expected_user = (
-        os.environ.get("ADMIN_USERNAME") or stored.get("username") or "admin"
+    # Capital letters and stray spaces do not matter in the username.
+    user_ok = secrets.compare_digest(
+        username.strip().lower().encode(), admin_username().lower().encode()
     )
-    user_ok = secrets.compare_digest(username.encode(), expected_user.encode())
 
-    env_password = os.environ.get("ADMIN_PASSWORD")
+    # A space or new line pasted into the hosting settings is ignored.
+    env_password = os.environ.get("ADMIN_PASSWORD", "").strip()
     if env_password:
         password_ok = secrets.compare_digest(
-            password.encode(), env_password.encode()
+            password.strip().encode(), env_password.encode()
         )
     elif stored.get("password_hash"):
         password_ok = check_password_hash(stored["password_hash"], password)
