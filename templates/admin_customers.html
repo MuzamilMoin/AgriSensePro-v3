@@ -42,22 +42,22 @@
         </div>
 
         <div class="panel table-panel">
-            <table class="data-table">
+            <table class="data-table card-table">
                 <thead>
                     <tr><th>Name</th><th>Email</th><th>Farms</th><th>Status</th><th>Manage</th></tr>
                 </thead>
                 <tbody>
                     {% for item in customers %}
                     <tr>
-                        <td>{{ item.name }}</td>
-                        <td>{{ item.email or "Shown after first login" }}</td>
-                        <td>
+                        <td data-label="Name">{{ item.name }}</td>
+                        <td data-label="Email">{{ item.email or "Shown after first login" }}</td>
+                        <td data-label="Farms">
                             {% for farm in owned.get(item.id, []) %}
                             <a href="/admin/farms/{{ farm.id }}">{{ farm.name }}</a><br>
                             {% else %}None{% endfor %}
                         </td>
-                        <td>{{ "Active" if item.active else "Disabled" }}</td>
-                        <td>
+                        <td data-label="Status">{{ "Active" if item.active else "Disabled" }}</td>
+                        <td data-label="">
                             <form method="post" action="/admin/customers/{{ item.id }}/password" class="inline-form">
                                 <input type="hidden" name="csrf" value="{{ csrf }}">
                                 <input name="password" type="password" placeholder="New password" minlength="8"

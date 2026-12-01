@@ -45,20 +45,20 @@
         </div>
 
         <div class="panel table-panel">
-            <table class="data-table">
+            <table class="data-table card-table">
                 <thead>
                     <tr><th>Farm</th><th>Device</th><th>Used by</th><th>Soil %</th><th>Pump</th><th>Last reading</th><th>Manage</th></tr>
                 </thead>
                 <tbody>
                     {% for farm in farms %}
                     <tr>
-                        <td><a href="/admin/farms/{{ farm.id }}">{{ farm.name }}</a></td>
-                        <td>{{ "Online" if farm.id in online else "Offline" }}</td>
-                        <td>{{ names.get(farm.owner, "Unknown user") if farm.owner else "Nobody" }}</td>
-                        <td>{{ farm.latest.average_soil_moisture if farm.latest else "-" }}</td>
-                        <td>{{ "ON" if farm.pump else "OFF" }}</td>
-                        <td>{{ farm.latest.time if farm.latest else "None yet" }}</td>
-                        <td>
+                        <td data-label="Farm"><a href="/admin/farms/{{ farm.id }}">{{ farm.name }}</a></td>
+                        <td data-label="Device">{{ "Online" if farm.id in online else "Offline" }}</td>
+                        <td data-label="Used by">{{ names.get(farm.owner, "Unknown user") if farm.owner else "Nobody" }}</td>
+                        <td data-label="Soil %">{{ farm.latest.average_soil_moisture if farm.latest else "-" }}</td>
+                        <td data-label="Pump">{{ "ON" if farm.pump else "OFF" }}</td>
+                        <td data-label="Last reading">{{ farm.latest.time if farm.latest else "None yet" }}</td>
+                        <td data-label="">
                             <form method="post" action="/admin/farms/{{ farm.id }}/assign" class="inline-form">
                                 <input type="hidden" name="csrf" value="{{ csrf }}">
                                 <select name="uid" required>

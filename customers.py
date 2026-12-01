@@ -38,6 +38,9 @@ COLLECTION = "users"
 ID_PATTERN = re.compile(r"^(?!_)[A-Za-z0-9_-]{3,128}$")
 CACHE_SECONDS = 60
 MIN_PASSWORD = 8
+# Hardware reports every few seconds; keep one history record per this period
+# (and on every pump change) to stay inside Firebase's free plan.
+SAVE_EVERY_SECONDS = 60
 # A device is offline after this long without a reading.
 OFFLINE_AFTER_SECONDS = int(os.environ.get("DEVICE_OFFLINE_SECONDS", "180"))
 READING_FIELDS = (
@@ -144,7 +147,12 @@ def parse_reading(data):
         "humidity": number(data, "humidity"),
         # The rain sensor output is LOW when it detects rain.
         "rain": int(rain_digital) == 0,
-        "light": number(data, "lightPercentage"),
+        # Some boards only report dark or bright.
+        "light": (
+            (0.0 if data["isDark"] else 100.0)
+            if "lightPercentage" not in data and "isDark" in data
+            else number(data, "lightPercentage")
+        ),
         "soil_status": (
             "DRY" if average < 40 else "GOOD" if average < 68 else "WET"
         )
@@ -216,6 +224,7 @@ class CustomerService:
         self.devices = {}
         self.tabs = {}
         self.recent = {}
+        self.saved = {}
 
     # records -------------------------------------------------
 
@@ -371,10 +380,14 @@ class CustomerService:
             farm = self.farm(farm_id)
             pump = farm["pump"]
             if farm["mode"] == "automatic":
-                pump = automatic_pump(
-                    pump, reading["average_soil_moisture"],
-                    reading["rain"], farm
-                )
+                if "pumpOn" in data:
+                    # The board runs its own schedule: show what it did.
+                    pump = data["pumpOn"] is True
+                else:
+                    pump = automatic_pump(
+                        pump, reading["average_soil_moisture"],
+                        reading["rain"], farm
+                    )
             reading.update({
                 "pump": pump,
                 "mode": farm["mode"],
@@ -382,9 +395,17 @@ class CustomerService:
                     "%Y-%m-%d %H:%M:%S UTC"
                 )
             })
-            self._change("farms", farm_id, {
-                "pump": pump, "latest": reading, "last_seen": time.time()
-            })
+            now = time.time()
+            live = {"pump": pump, "latest": reading, "last_seen": now}
+            save = (
+                pump != farm["pump"]
+                or now - self.saved.get(farm_id, 0) >= SAVE_EVERY_SECONDS
+            )
+            if not save:
+                farm.update(live)
+                return farm
+            self._change("farms", farm_id, live)
+            self.saved[farm_id] = now
 
         self.store.add_reading(
             farm_id, {**reading, "created": datetime.now(timezone.utc)}

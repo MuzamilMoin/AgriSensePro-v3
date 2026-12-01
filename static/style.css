@@ -1640,3 +1640,187 @@ body.offline .status-value.success,
 body.offline .chart-live {
     color: #b3392f;
 }
+
+
+/* ============================================================
+   PHONES
+============================================================ */
+
+.admin-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+}
+
+@media (max-width: 700px) {
+
+    .app-container {
+        display: block;
+    }
+
+    /* The side menu becomes a bar across the top, with names. */
+    .sidebar {
+        position: static;
+        width: 100%;
+        min-height: 0;
+        padding: 10px 12px 8px;
+        border-right: 0;
+        border-bottom: 1px solid #e3e9e5;
+    }
+
+    .brand {
+        justify-content: flex-start;
+        padding: 0 2px 8px;
+    }
+
+    .brand > div:last-child {
+        display: block;
+    }
+
+    .brand-icon {
+        width: 34px;
+        height: 34px;
+        font-size: 18px;
+    }
+
+    .navigation {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .nav-item {
+        flex: 0 0 auto;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 12px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .nav-item span {
+        width: auto;
+        font-size: 15px;
+    }
+
+    .sidebar-device {
+        display: none;
+    }
+
+    .main-content {
+        width: 100%;
+        margin-left: 0;
+        padding: 16px 12px;
+    }
+
+    .customer-page {
+        padding: 16px 12px;
+    }
+
+    .main-content > *,
+    .sensor-grid > *,
+    .control-grid > *,
+    .charts-section > *,
+    .admin-grid > * {
+        min-width: 0;
+    }
+
+    .sensor-grid,
+    .control-grid,
+    .charts-section {
+        grid-template-columns: 1fr;
+    }
+
+    .topbar {
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .header-info {
+        text-align: left;
+    }
+
+    .header-actions {
+        flex-wrap: wrap;
+    }
+
+    .panel {
+        padding: 16px;
+    }
+
+    .table-panel {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .data-table th,
+    .data-table td {
+        white-space: nowrap;
+    }
+
+    /* Admin tables: one card per row. */
+    .card-table thead {
+        display: none;
+    }
+
+    .card-table,
+    .card-table tbody,
+    .card-table tr,
+    .card-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .card-table tr {
+        padding: 8px 0 12px;
+        border-bottom: 2px solid #e3e9e5;
+    }
+
+    .card-table td {
+        padding: 4px 0;
+        border-bottom: 0;
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    .card-table td[data-label]:not([data-label=""])::before {
+        content: attr(data-label) ": ";
+        font-weight: 700;
+    }
+
+    .inline-form {
+        flex-direction: column;
+    }
+
+    .inline-form > * {
+        width: 100%;
+    }
+
+    /* 16px stops phones zooming in when a box is tapped. */
+    input,
+    select,
+    .inline-form input,
+    .inline-form select,
+    .form-field input {
+        font-size: 16px;
+    }
+
+    .primary-button,
+    .logout-button,
+    .pump-button,
+    .camera-actions button {
+        min-height: 44px;
+    }
+
+    .primary-button,
+    .camera-actions button {
+        width: 100%;
+    }
+
+    .video-container {
+        min-height: 220px;
+    }
+
+    .camera-card {
+        padding: 14px;
+    }
+}
