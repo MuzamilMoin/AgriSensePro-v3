@@ -16,6 +16,7 @@ Records are cached for a minute, so run the app with one worker.
 
 import hashlib
 import math
+import os
 import re
 import secrets
 import threading
@@ -454,14 +455,18 @@ class CustomerService:
             "last_updated": reading.get("time", "No readings yet")
         }
 
-    def chart(self, farm_id):
-        # The dashboard asks every 2 seconds; only read Firebase again after
-        # a new reading, to stay inside the free plan.
+    def _recent(self, farm_id):
+        """Newest 30 readings. Pages ask every few seconds, so Firebase is
+        only read again after a new reading, to stay inside the free plan."""
         with self.lock:
             rows = self.recent.get(farm_id)
             if rows is None:
-                rows = list(reversed(self.store.readings(farm_id, 30)))
+                rows = self.store.readings(farm_id, 30)
                 self.recent[farm_id] = rows
+            return rows
+
+    def chart(self, farm_id):
+        rows = list(reversed(self._recent(farm_id)))
         return {
             "labels": [str(r.get("time", ""))[11:19] for r in rows],
             "soil": [r.get("average_soil_moisture") for r in rows],
@@ -472,7 +477,7 @@ class CustomerService:
     def history(self, farm_id, limit=20):
         return [
             {field: item.get(field) for field in READING_FIELDS}
-            for item in self.store.readings(farm_id, limit)
+            for item in self._recent(farm_id)[:limit]
         ]
 
 
@@ -525,7 +530,7 @@ def create_blueprint(service):
             csrf=auth.csrf_token()
         )
 
-    def farm_page(template, user, farm_id):
+    def farm_page(template, user, farm_id, **extra):
         farm = service.farm(farm_id)
         if not farm or farm["owner"] != user["id"]:
             abort(404)
@@ -535,13 +540,33 @@ def create_blueprint(service):
             api=f"/api/my/farms/{farm_id}",
             camera=user["camera"],
             many_farms=len(service.farms_of(user["id"])) > 1,
-            csrf=auth.csrf_token()
+            csrf=auth.csrf_token(),
+            **extra
         )
 
     @pages.route("/my/farms/<farm_id>")
     @customer_page
     def my_farm(user, farm_id):
         return farm_page("index.html", user, farm_id)
+
+    @pages.route("/my/farms/<farm_id>/sensors")
+    @customer_page
+    def my_sensors(user, farm_id):
+        return farm_page("my_sensors.html", user, farm_id)
+
+    @pages.route("/my/farms/<farm_id>/camera")
+    @customer_page
+    def my_camera(user, farm_id):
+        # The viewer token is only sent to users the admin allowed.
+        return farm_page(
+            "my_camera.html", user, farm_id,
+            viewer_token=(
+                os.environ.get("CAMERA_VIEWER_TOKEN", "")
+                if user["camera"] else ""
+            ),
+            stream_url=url_for("proxy_camera_stream"),
+            capture_url=url_for("proxy_camera_capture")
+        )
 
     @pages.route("/my/farms/<farm_id>/analytics")
     @customer_page

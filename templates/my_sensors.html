@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sensor Data | AgriSense</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body data-api="{{ api }}">
+    <div class="app-container">
+
+        {% set page = "sensors" %}{% include "_sidebar.html" %}
+
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <div class="page-title-row"><h2>Sensor Data</h2></div>
+                    <p>{{ farm.name }}</p>
+                </div>
+                <form method="post" action="{{ url_for('logout') }}">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                    <button class="logout-button" type="submit">Log out</button>
+                </form>
+            </header>
+
+            <div class="panel table-panel">
+                <div class="panel-header">
+                    <div>
+                        <h3>Soil Sensor Readings</h3>
+                        <p>Latest 20 readings, newest first</p>
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th><th>Soil 1</th><th>Soil 2</th><th>Soil 3</th><th>Soil 4</th>
+                            <th>Average</th><th>Status</th><th>Temp</th><th>Humidity</th>
+                            <th>Light</th><th>Rain</th><th>Pump</th>
+                        </tr>
+                    </thead>
+                    <tbody id="readingRows">
+                        <tr><td colspan="12">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='my_sensors.js') }}" defer></script>
+</body>
+
+</html>

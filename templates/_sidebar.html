@@ -14,7 +14,8 @@
         <a href="{{ home }}#control" class="nav-item"><span>💧</span>Irrigation Control</a>
         {% if farm %}
         <a href="{{ home }}/analytics" class="nav-item {{ 'active' if page == 'analytics' }}"><span>◒</span>Analytics</a>
-        {% if camera %}<a href="/camera" class="nav-item"><span>▣</span>Live Camera</a>{% endif %}
+        <a href="{{ home }}/sensors" class="nav-item {{ 'active' if page == 'sensors' }}"><span>🗐</span>Sensor Data</a>
+        <a href="{{ home }}/camera" class="nav-item {{ 'active' if page == 'camera' }}"><span>▣</span>Live Camera</a>
         {% if many_farms %}<a href="/my" class="nav-item"><span>🌾</span>My Farms</a>{% endif %}
         <a href="/my/password" class="nav-item"><span>🔑</span>Change Password</a>
         {% else %}
