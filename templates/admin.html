@@ -38,7 +38,7 @@
                     <div class="page-title-row">
                         <h2>Admin Panel</h2>
                     </div>
-                    <p>Manage customers and monitor your system.</p>
+                    <p>Manage your farms and users.</p>
                 </div>
 
                 <form method="post" action="{{ url_for('logout') }}">
@@ -61,89 +61,10 @@
                     <a class="admin-link" href="/admin/customers">Manage users</a>
                 </div>
 
-                <div class="panel">
-                    <div class="panel-header">
-                        <div>
-                            <h3>Current Status</h3>
-                            <p>Live values held by the server</p>
-                        </div>
-                    </div>
-
-                    <div class="status-list">
-                        <div class="status-row">
-                            <span class="status-name">Water pump</span>
-                            <span class="status-value" id="statusPump">--</span>
-                        </div>
-                        <div class="status-row">
-                            <span class="status-name">Soil moisture (average)</span>
-                            <span class="status-value" id="statusSoil">--</span>
-                        </div>
-                        <div class="status-row">
-                            <span class="status-name">Temperature / Humidity</span>
-                            <span class="status-value" id="statusClimate">--</span>
-                        </div>
-                        <div class="status-row">
-                            <span class="status-name">Rain</span>
-                            <span class="status-value" id="statusRain">--</span>
-                        </div>
-                        <div class="status-row">
-                            <span class="status-name">Last sensor reading</span>
-                            <span class="status-value" id="statusUpdated">--</span>
-                        </div>
-                        <div class="status-row">
-                            <span class="status-name">Firebase set up at startup</span>
-                            <span class="status-value">{{ "YES" if firebase_loaded else "NO" }}</span>
-                        </div>
-                        <div class="status-row">
-                            <span class="status-name">Google Sheets at startup</span>
-                            <span class="status-value">{{ "CONNECTED" if sheets_loaded else "NOT CONNECTED" }}</span>
-                        </div>
-                    </div>
-
-                    <p class="admin-note">
-                        <a href="/firebase-test" target="_blank" rel="noopener">Test Firebase now</a>
-                    </p>
-                </div>
-
-            </section>
-
-            <section class="camera-card">
-                <div class="section-heading">
-                    <h2>Field Camera</h2>
-                    <span id="cameraStatus">Waiting for camera</span>
-                </div>
-
-                <div class="video-container">
-                    <img id="liveFeed" {% if not viewer_token %}src="{{ camera_stream_url }}"{% endif %} alt="Live field camera feed">
-                    <div id="cameraLoader" class="camera-loader" role="status">
-                        <span class="camera-spinner"></span>
-                        <p id="loaderText">Connecting to camera...</p>
-                    </div>
-                </div>
-
-                <div class="camera-actions">
-                    <button id="refreshBtn" type="button">Refresh Feed</button>
-                    <button id="captureBtn" type="button">Capture Image</button>
-                </div>
-
-                <p id="message" class="message">Waiting to connect to the camera.</p>
-
-                <div id="captureResult" class="capture-result" hidden>
-                    <h3>Captured Image</h3>
-                    <img id="capturedImage" alt="Captured field image">
-                    <a id="downloadImage" download="agrisense-capture.jpg">Download Image</a>
-                </div>
             </section>
 
         </main>
     </div>
-
-    <div id="cameraConfig" data-stream="{{ camera_stream_url }}" data-capture="{{ camera_capture_url }}"
-        data-relay="wss://agrisense-relay.agrisense-fyp-827.workers.dev/viewer" data-token="{{ viewer_token }}" hidden>
-    </div>
-
-    <script src="{{ url_for('static', filename='camera.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
 </body>
 
 </html>
