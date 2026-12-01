@@ -38,6 +38,8 @@ COLLECTION = "users"
 ID_PATTERN = re.compile(r"^(?!_)[A-Za-z0-9_-]{3,128}$")
 CACHE_SECONDS = 60
 MIN_PASSWORD = 8
+# A device is offline after this long without a reading.
+OFFLINE_AFTER_SECONDS = int(os.environ.get("DEVICE_OFFLINE_SECONDS", "180"))
 READING_FIELDS = (
     "soil_moisture1", "soil_moisture2", "soil_moisture3", "soil_moisture4",
     "average_soil_moisture", "temperature", "humidity", "rain", "light",
@@ -188,6 +190,10 @@ def complete_farm(record):
 
 
 COMPLETE = {"users": complete_user, "farms": complete_farm}
+
+
+def is_online(farm):
+    return time.time() - farm.get("last_seen", 0) < OFFLINE_AFTER_SECONDS
 
 
 def check_new_password(password):
@@ -376,7 +382,9 @@ class CustomerService:
                     "%Y-%m-%d %H:%M:%S UTC"
                 )
             })
-            self._change("farms", farm_id, {"pump": pump, "latest": reading})
+            self._change("farms", farm_id, {
+                "pump": pump, "latest": reading, "last_seen": time.time()
+            })
 
         self.store.add_reading(
             farm_id, {**reading, "created": datetime.now(timezone.utc)}
@@ -452,7 +460,8 @@ class CustomerService:
             # Mode and pump are the current commands, not the last reading's.
             "pump": farm["pump"],
             "mode": farm["mode"],
-            "last_updated": reading.get("time", "No readings yet")
+            "last_updated": reading.get("time", "No readings yet"),
+            "online": is_online(farm)
         }
 
     def _recent(self, farm_id):
@@ -635,9 +644,11 @@ def create_blueprint(service):
     def farm_list(message=None, error=None, device_key=None, key_for=None,
                   status=200):
         users = service.users()
+        farms = service.farms()
         return render_template(
             "admin_farms.html",
-            farms=service.farms(),
+            farms=farms,
+            online={farm["id"] for farm in farms if is_online(farm)},
             users=users,
             names={u["id"]: u["name"] for u in users},
             message=message,

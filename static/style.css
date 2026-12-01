@@ -1619,3 +1619,24 @@ a.logout-button {
     font: inherit;
     font-size: 13px;
 }
+
+/* Sensor hardware not sending readings */
+body.offline .live-badge {
+    background: #fdecea;
+    color: #b3392f;
+}
+
+body.offline .live-badge span,
+body.offline .online-dot {
+    background: #b3392f;
+}
+
+body.offline .device-status-dot {
+    background: #b3392f;
+    box-shadow: 0 0 0 4px #fdecea;
+}
+
+body.offline .status-value.success,
+body.offline .chart-live {
+    color: #b3392f;
+}

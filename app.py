@@ -743,10 +743,15 @@ def admin():
 # SENSOR API
 # ============================================================
 
+# When the original farm's hardware last sent a reading.
+last_reading_at = 0
+
+
 @app.route("/api/sensors")
 @auth.owner_api
 def get_sensors():
-    return jsonify(sensor_data)
+    online = time.time() - last_reading_at < customers.OFFLINE_AFTER_SECONDS
+    return jsonify({**sensor_data, "online": online})
 
 @app.route("/api/firebase/latest")
 @auth.owner_api
@@ -956,7 +961,7 @@ def receive_customer_reading():
 @app.route("/api/telemetry", methods=["POST"])
 def receive_sensor_data():
 
-    global sensor_data
+    global sensor_data, last_reading_at
 
     if request.headers.get("X-Device-Key") is not None:
         return receive_customer_reading()
@@ -1067,6 +1072,8 @@ def receive_sensor_data():
         # =====================================================
 
         add_history()
+
+        last_reading_at = time.time()
 
         # =====================================================
         # SAVE TO FIREBASE

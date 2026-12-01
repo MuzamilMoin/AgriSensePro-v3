@@ -29,9 +29,12 @@
     <div class="sidebar-device">
         <div class="device-status-dot"></div>
         <div>
-            <strong>{{ farm.name if farm else "Device Online" }}</strong>
-            <span>{{ "Your farm" if farm else "Simulation Mode" }}</span>
+            {% if farm %}<strong>{{ farm.name }}</strong>{% else %}<strong data-online="Device Online" data-offline="Device Offline">Checking...</strong>{% endif %}
+            {% if farm %}<span data-online="Device online" data-offline="Device offline">Checking...</span>{% else %}<span>Sensor hardware</span>{% endif %}
         </div>
     </div>
 
 </aside>
+
+<script src="{{ url_for('static', filename='status.js') }}"
+    data-url="{{ api ~ '/latest' if farm else '/api/sensors' }}" defer></script>

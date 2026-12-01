@@ -47,12 +47,13 @@
         <div class="panel table-panel">
             <table class="data-table">
                 <thead>
-                    <tr><th>Farm</th><th>Used by</th><th>Soil %</th><th>Pump</th><th>Last reading</th><th>Manage</th></tr>
+                    <tr><th>Farm</th><th>Device</th><th>Used by</th><th>Soil %</th><th>Pump</th><th>Last reading</th><th>Manage</th></tr>
                 </thead>
                 <tbody>
                     {% for farm in farms %}
                     <tr>
                         <td><a href="/admin/farms/{{ farm.id }}">{{ farm.name }}</a></td>
+                        <td>{{ "Online" if farm.id in online else "Offline" }}</td>
                         <td>{{ names.get(farm.owner, "Unknown user") if farm.owner else "Nobody" }}</td>
                         <td>{{ farm.latest.average_soil_moisture if farm.latest else "-" }}</td>
                         <td>{{ "ON" if farm.pump else "OFF" }}</td>
@@ -82,7 +83,7 @@
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="6">No farms yet.</td></tr>
+                    <tr><td colspan="7">No farms yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
