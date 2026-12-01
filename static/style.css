@@ -1824,3 +1824,120 @@ body.offline .chart-live {
         padding: 14px;
     }
 }
+
+
+/* ============================================================
+   BUTTON TEXT AND PHONE POLISH
+============================================================ */
+
+/* The site is light only; stop phones recolouring its controls. */
+:root {
+    color-scheme: light;
+}
+
+/* Mobile browsers pick their own button text colour unless told. */
+.logout-button,
+a.logout-button {
+    -webkit-appearance: none;
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #17221b;
+    -webkit-text-fill-color: #17221b;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.mode-button,
+.pump-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.mode-button {
+    color: #17221b;
+}
+
+.header-info form {
+    margin-bottom: 10px;
+}
+
+.header-info .logout-button {
+    margin-left: auto;
+}
+
+@media (max-width: 700px) {
+
+    /* Log out sits at the top right, status under the title. */
+    .main-content .topbar {
+        position: relative;
+        align-items: stretch;
+    }
+
+    .main-content .topbar > div:first-child {
+        padding-right: 96px;
+    }
+
+    .header-info form {
+        position: absolute;
+        top: 0;
+        right: 0;
+        margin: 0;
+    }
+
+    .main-content .topbar > form {
+        position: absolute;
+        top: 0;
+        right: 0;
+    }
+
+    .header-info {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px 14px;
+    }
+
+    .header-info .last-update {
+        margin-top: 0;
+    }
+
+    .logout-button {
+        font-size: 14px;
+    }
+
+    .page-title-row {
+        flex-wrap: wrap;
+    }
+
+    /* Very small desktop text is hard to read on a phone. */
+    .topbar p,
+    .panel-header p,
+    .connection-status,
+    .last-update {
+        font-size: 13px;
+    }
+
+    .card-label,
+    .card-footer,
+    .card-footer span,
+    .card-footer strong,
+    .status-name,
+    .status-value,
+    .pump-indicator,
+    .rain-description,
+    .mini-scale,
+    .mode-button small {
+        font-size: 13px;
+    }
+
+    .mode-button strong,
+    .pump-button {
+        font-size: 14px;
+    }
+
+    .live-badge {
+        font-size: 11px;
+    }
+}
