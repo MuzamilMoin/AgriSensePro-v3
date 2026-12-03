@@ -123,7 +123,9 @@
         element("pumpOffButton").addEventListener("click",
             () => send("pump", { action: "off" }, control));
 
-        element("settingsForm").addEventListener("submit", (event) => {
+        // The % threshold form was removed: the pump only has ON/OFF buttons.
+        const settings = element("settingsForm");
+        if (settings) settings.addEventListener("submit", (event) => {
             event.preventDefault();
             send("levels", {
                 pump_on_below: element("pumpOnBelow").value,
